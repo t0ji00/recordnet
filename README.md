@@ -4,7 +4,7 @@
 
 Panel de administración para un ISP pequeño de fibra (EPON) con una RouterBOARD MikroTik (RouterOS 7) y una OLT HiOSO. Corre en un servidor Windows de la red y se abre desde el navegador a través de la VPN.
 
-Sin frameworks ni dependencias de JavaScript: Python 3 en el servidor (biblioteca estándar más `cryptography`) y un frontend en HTML, CSS y JavaScript sin compilar. El mapa usa [Leaflet](https://leafletjs.com), incluido en `local/vendor/`.
+El servidor es un único programa en Rust, sin nada más que instalar, y el frontend es HTML, CSS y JavaScript sin compilar ni frameworks. El mapa usa [Leaflet](https://leafletjs.com), incluido en `local/vendor/`.
 
 ## Qué hace
 
@@ -52,25 +52,43 @@ Hechas con datos de demostración: los clientes, teléfonos y direcciones son in
 
 | Archivo | Para qué |
 |---|---|
-| `server.py` | Servidor HTTP local y API (`/api/...`) |
-| `devices.py` | Lectura de la RB y la OLT, tráfico en vivo, pings |
-| `client_usage.py` | Historial de consumo por cliente y totales diarios |
-| `client_contacts.py` | Teléfono, dirección y ubicación de cada cliente |
-| `service_cuts.py`, `notice_page.py` | Cortes por falta de pago y página de aviso |
-| `billing*.py`, `message_templates.py`, `whatsapp_sender.py` | Facturación y mensajes |
+| `src/main.rs`, `src/service.rs`, `src/tools.rs` | Órdenes de `recordnet`: servidor, servicio de Windows y herramientas |
+| `src/server.rs`, `src/http.rs` | Servidor HTTP y API (`/api/...`) |
+| `src/router.rs` | Conexión HTTPS con la RB y lista de escrituras permitidas |
+| `src/devices.rs`, `src/network.rs`, `src/olt.rs` | Lectura de la RB y la OLT, tráfico en vivo, pings |
+| `src/client_usage.rs` | Consumo y caídas de cada cliente |
+| `src/service_cuts.rs`, `src/notice_page.rs` | Cortes por falta de pago y página de aviso |
+| `src/billing*.rs`, `src/message_templates.rs`, `src/whatsapp_sender.rs` | Facturación y mensajes |
+| `src/store.rs`, `src/schema.sql`, `src/connection_vault.rs` | Base de datos SQLite y conexiones cifradas |
+| `src/bin/cobros.rs`, `cobros/` | Cobros: libreta de pagos aparte, con su propia base de datos |
 | `local/` | Interfaz web (`index.html`, `app.js`, `styles.css`) |
-| `windows/` | Instalación como tarea programada en Windows |
-| `tests/` | Pruebas (`python -m pytest tests`) |
+| `windows/instalar.ps1` | Instalación en Windows como tarea programada |
 
-## Instalar
+## Compilar
 
-1. Copia el proyecto en `C:\RecordNet` del servidor Windows (con Python 3.11 o más reciente).
-2. En PowerShell como administrador: `powershell -ExecutionPolicy Bypass -File C:\RecordNet\windows\instalar.ps1`.
+Con [Rust](https://rustup.rs):
+
+```
+cargo run                 # panel en http://127.0.0.1:5176
+cargo test                # pruebas
+node tests/test_local_ui.cjs
+```
+
+Para el servidor Windows, desde una Mac (una sola vez: `brew install mingw-w64` y `rustup target add x86_64-pc-windows-gnu`):
+
+```
+cargo build --release --target x86_64-pc-windows-gnu
+```
+
+## Instalar en Windows
+
+1. Reúne en una carpeta `recordnet.exe`, `cobros.exe`, la carpeta `local/` y `windows/instalar.ps1` (y, si lo usas, `red.json`).
+2. En PowerShell como administrador: `powershell -ExecutionPolicy Bypass -File .\instalar.ps1`. Instala en `Documentos\Recordnet`; con `-Destino` eliges otra carpeta (no la pongas en OneDrive: puede dañar la base de datos).
 3. Abre `http://<IP-del-servidor>:5176` desde un equipo de la VPN y conecta la RB en **Conexión MikroTik**.
 
-Antes de usarlo, cambia las direcciones de ejemplo por las de tu red en `windows/instalar.ps1`, `windows/run_service.py`, `server.py`, `rb_access.py`, `devices.py` y `local/app.js` (la VPN de ejemplo es `10.8.0.0/24`).
+Si había una versión anterior en `C:\RecordNet`, copia sus datos sin borrarla. Si la nueva no arranca, vuelve sola a la anterior; con `-Volver` regresas cuando quieras, con los datos al día. Para archivarla dentro de la carpeta nueva, muévela a `respaldos\version-python\` y `-Volver` la devuelve a su sitio. Antes comprueba que la VPN no lea su archivo `.conf` de la carpeta que mueves. Las direcciones de tu red son parámetros del instalador. Antes de usarlo, cambia también las de ejemplo en `src/rb_access.rs`, `src/devices.rs` y `local/app.js` (la VPN de ejemplo es `10.8.0.0/24`).
 
-Para desarrollo: `python run_local.py` reinicia el servidor al guardar cambios.
+Herramientas de mantenimiento: `recordnet ayuda`.
 
 ## Datos y secretos
 
@@ -80,13 +98,18 @@ Todo lo que es de tu red queda fuera del repositorio, en `.local/` (ignorada por
 - La base de datos SQLite con clientes, cobros y consumo.
 - Las llaves y la configuración de la VPN.
 
-Los logos de los bancos de la página de aviso no se incluyen; ver `bank_logos.py`.
+Lo que identifica a tu red va en `.local/red.json` (opcional):
 
-## Pruebas
+```json
+{
+  "hosts_rb": ["10.8.0.1", "tu-router.sn.mynetname.net"],
+  "endpoint_vpn": "203.0.113.10:13231",
+  "cuentas_aviso": [{"bank": "BHD", "number": "0000000001"}],
+  "logos": {"BHD": "data:image/jpeg;base64,..."}
+}
+```
 
-```
-python -m pytest tests
-```
+`hosts_rb` son las direcciones de tu RB que se validan con la CA guardada en `.local/router-ca.crt`; `logos` son los de los bancos de la página de aviso.
 
 ## Licencia
 

@@ -1,0 +1,30 @@
+[package]
+name = "recordnet"
+version = "1.0.0"
+edition = "2021"
+publish = false
+default-run = "recordnet"
+
+[dependencies]
+aes = "0.8"
+base64 = "0.22"
+cbc = { version = "0.1", features = ["std"] }
+chrono = "0.4"
+chrono-tz = "0.10"
+fs2 = "0.4"
+getrandom = "0.3"
+hmac = "0.12"
+parking_lot = "0.12"
+regex = "1"
+rusqlite = { version = "0.37", features = ["bundled", "backup"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-pki-types = { version = "1", features = ["std"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+unicode-normalization = "0.1"
+webpki-roots = "1"
+
+[profile.release]
+opt-level = 2
+lto = "thin"
+strip = true
