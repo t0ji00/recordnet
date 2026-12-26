@@ -87,3 +87,11 @@ Los logos de los bancos de la página de aviso no se incluyen; ver `bank_logos.p
 ```
 python -m pytest tests
 ```
+
+## Licencia
+
+**Uso no comercial.** Puedes ver, usar, modificar y compartir este código para fines no comerciales, según la [PolyForm Noncommercial License 1.0.0](LICENSE.md). No se permite usarlo con fines comerciales, por ejemplo para administrar un ISP que cobra por su servicio, venderlo u ofrecerlo como servicio de pago. Para un uso comercial, pide permiso al autor.
+
+Si compartes el código, incluye la licencia y el aviso del archivo [NOTICE](NOTICE). Este resumen es orientativo: lo que vale es el texto de la licencia.
+
+Leaflet (`local/vendor/`) es de sus autores y conserva su propia licencia, [BSD de 2 cláusulas](local/vendor/LEAFLET-LICENSE.txt).
