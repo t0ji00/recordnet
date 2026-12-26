@@ -1,0 +1,16 @@
+# Datos locales y secretos: nunca al repositorio
+.local/
+respaldos/
+wg/
+*.sqlite3
+*.sqlite3-*
+*.log
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
